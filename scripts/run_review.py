@@ -27,7 +27,7 @@ except ImportError:
 
 CODEX_SPARK_MODEL = "gpt-5.3-codex-spark"
 CODEX_REASONING_EFFORT_CHOICES = ["low", "medium", "high", "xhigh"]
-DEFAULT_CONSOLIDATION_MODEL = "codex-spark"
+DEFAULT_CONSOLIDATION_MODEL = "codex"
 DEFAULT_CODEX_REASONING_EFFORT = "xhigh"
 
 
@@ -1886,7 +1886,7 @@ Examples:
   # With context file from fetch_pr.py
   %(prog)s --context ./workspace/review_context.json --gemini --output ./review-output
 
-  # Explicitly pin the default Codex Spark consolidation settings
+  # Use Codex Spark for consolidation if available
   %(prog)s --context ./workspace/review_context.json --gemini --consolidation-model codex-spark --codex-reasoning-effort xhigh --output ./review-output
 
 AI Tool Context Files:

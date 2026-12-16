@@ -339,7 +339,17 @@ class ParallelReviewReportTests(unittest.TestCase):
 
 
 class ConsolidationTests(unittest.TestCase):
-    def test_run_consolidation_defaults_to_codex_spark_with_xhigh_reasoning_effort(self):
+    def test_consolidation_uses_codex_cli_default_model(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            with patch("scripts.run_review.run_agent_generic", return_value=(root / "out", [])) as run:
+                run_review.run_consolidation(root, {}, {}, root)
+
+        command = run.call_args.args[3].command
+        self.assertEqual(command[:2], ["codex", "exec"])
+        self.assertNotIn("--model", command)
+
+    def test_run_consolidation_supports_explicit_codex_spark(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             repo_dir = Path(tmpdir) / "repo"
             repo_dir.mkdir()
@@ -354,6 +364,7 @@ class ConsolidationTests(unittest.TestCase):
                     review_reports={"gemini": review_report},
                     context={"owner": "owner", "repo": "repo", "pr_id": "123"},
                     output_dir=output_dir,
+                    consolidation_model="codex-spark",
                 )
 
         kwargs = mock_codex.call_args.kwargs
@@ -434,7 +445,7 @@ class MainDefaultsTests(unittest.TestCase):
                     self.assertEqual(issue["confidence"], "likely")
                     self.assertEqual(issue["fix"], "good();")
 
-    def test_main_defaults_to_codex_spark_consolidation_and_xhigh_effort(self):
+    def test_main_defaults_to_codex_consolidation_and_xhigh_effort(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir_path = Path(tmpdir)
             repo_dir = tmpdir_path / "repo"
@@ -505,10 +516,7 @@ class MainDefaultsTests(unittest.TestCase):
                             ):
                                 run_review.main()
 
-        self.assertEqual(
-            mock_consolidation.call_args.args[4],
-            run_review.DEFAULT_CONSOLIDATION_MODEL,
-        )
+        self.assertEqual(mock_consolidation.call_args.args[4], "codex")
         self.assertEqual(
             mock_consolidation.call_args.kwargs["codex_reasoning_effort"],
             run_review.DEFAULT_CODEX_REASONING_EFFORT,
