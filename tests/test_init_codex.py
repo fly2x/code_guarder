@@ -114,12 +114,11 @@ class CodexCommandTests(unittest.TestCase):
     def test_build_codex_command_can_set_model_and_reasoning_effort(self):
         cmd = run_review.build_codex_command(
             Path("/tmp/repo"),
-            model=run_review.CODEX_SPARK_MODEL,
+            model="gpt-5.6-luna",
             reasoning_effort="xhigh",
         )
 
-        self.assertIn("--model", cmd)
-        self.assertIn(run_review.CODEX_SPARK_MODEL, cmd)
+        self.assertEqual(cmd[cmd.index("--model") + 1], "gpt-5.6-luna")
         self.assertIn("-c", cmd)
         self.assertIn('model_reasoning_effort="xhigh"', cmd)
         self.assertEqual(cmd[-1], "-")
@@ -349,7 +348,7 @@ class ConsolidationTests(unittest.TestCase):
         self.assertEqual(command[:2], ["codex", "exec"])
         self.assertNotIn("--model", command)
 
-    def test_run_consolidation_supports_explicit_codex_spark(self):
+    def test_run_consolidation_supports_luna_and_legacy_alias(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             repo_dir = Path(tmpdir) / "repo"
             repo_dir.mkdir()
@@ -358,21 +357,23 @@ class ConsolidationTests(unittest.TestCase):
             review_report = output_dir / "gemini_review.md"
             review_report.write_text("===ISSUE===\nFILE: src/main.py\nLINE: 1\nTITLE: t\n===END===\n")
 
-            with patch("scripts.run_review.run_codex_agent", return_value=(output_dir / "consolidation_output.txt", [])) as mock_codex:
-                run_review.run_consolidation(
-                    repo_dir=repo_dir,
-                    review_reports={"gemini": review_report},
-                    context={"owner": "owner", "repo": "repo", "pr_id": "123"},
-                    output_dir=output_dir,
-                    consolidation_model="codex-spark",
-                )
+            for model in ("codex-luna", "codex-spark"):
+                with self.subTest(model=model), patch(
+                    "scripts.run_review.run_agent_generic",
+                    return_value=(output_dir / "consolidation_output.txt", []),
+                ) as run:
+                    run_review.run_consolidation(
+                        repo_dir=repo_dir,
+                        review_reports={"gemini": review_report},
+                        context={"owner": "owner", "repo": "repo", "pr_id": "123"},
+                        output_dir=output_dir,
+                        consolidation_model=model,
+                    )
 
-        kwargs = mock_codex.call_args.kwargs
-        self.assertEqual(kwargs["model"], run_review.CODEX_SPARK_MODEL)
-        self.assertEqual(
-            kwargs["reasoning_effort"],
-            run_review.DEFAULT_CODEX_REASONING_EFFORT,
-        )
+                    command = run.call_args.args[3].command
+                    self.assertIn("--model", command)
+                    self.assertEqual(command[command.index("--model") + 1], "gpt-5.6-luna")
+                    self.assertIn('model_reasoning_effort="xhigh"', command)
 
     def test_run_consolidation_supports_opencode(self):
         with tempfile.TemporaryDirectory() as tmpdir:

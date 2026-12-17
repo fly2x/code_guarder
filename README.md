@@ -86,8 +86,8 @@ python3 scripts/run_review.py --context ./workspace/review_context.json --codex-
 # Override the Codex CLI default model for consolidation
 python3 scripts/run_review.py --context ./workspace/review_context.json --gemini --consolidation-model gemini -o ./review-output
 
-# Use Codex Spark for consolidation if available
-python3 scripts/run_review.py --context ./workspace/review_context.json --gemini --consolidation-model codex-spark --codex-reasoning-effort xhigh -o ./review-output
+# Use gpt-5.6-luna for consolidation
+python3 scripts/run_review.py --context ./workspace/review_context.json --gemini --consolidation-model codex-luna --codex-reasoning-effort xhigh -o ./review-output
 ```
 
 ### GitCode One-Click Review
@@ -126,7 +126,7 @@ Default layout for `openHiTLS/hitls4j` PR `35`:
 | `--codex-reasoning-effort` | Override Codex reasoning effort: low, medium, high, or xhigh (default: xhigh) |
 | `--init`, `-i` | Initialize AI tools before review |
 | `--no-consolidate` | Skip consolidation phase |
-| `--consolidation-model` | Choose claude, gemini, codex (default), codex-spark, or opencode for consolidation |
+| `--consolidation-model` | Choose claude, gemini, codex (default), codex-luna, or opencode for consolidation |
 | `--base-ref` | Base ref for diff (default: origin/main) |
 | `--head-ref` | Head ref for diff (default: HEAD) |
 | `--custom-rules` | Custom review rules text to inject into the review prompt |
@@ -179,7 +179,7 @@ PR URL --> fetch_pr.py --clone --> cloned repo + context.json
                                 (Codex validates by default
                                  with xhigh reasoning effort,
                                  use --consolidation-model to change,
-                                 including codex-spark and opencode)
+                                 including codex-luna and opencode)
                                          |
                                 final_report.md/html/json
 ```
@@ -313,7 +313,7 @@ FIX:
 | Codex | `codex exec --dangerously-bypass-approvals-and-sandbox -` | `--dangerously-bypass-approvals-and-sandbox` |
 | OpenCode | `opencode run --dangerously-skip-permissions "<prompt>"` | `--dangerously-skip-permissions` |
 
-**Note**: Codex reads the prompt from stdin via `-`. Gemini, Claude, and OpenCode run headlessly by receiving the prompt as a CLI argument. Codex now bypasses its internal sandbox by default; pass `--codex-use-sandbox` to restore the older `--full-auto` mode. Review and consolidation use the Codex CLI default model with `xhigh` reasoning effort. Use `--consolidation-model codex-spark` to select `gpt-5.3-codex-spark` explicitly. The review flow is constrained to the local checkout and should not need remote PR pages or web search.
+**Note**: Codex reads the prompt from stdin via `-`. Gemini, Claude, and OpenCode run headlessly by receiving the prompt as a CLI argument. Codex now bypasses its internal sandbox by default; pass `--codex-use-sandbox` to restore the older `--full-auto` mode. Review and consolidation use the Codex CLI default model with `xhigh` reasoning effort. Use `--consolidation-model codex-luna` to select `gpt-5.6-luna` explicitly. `codex-spark` is a legacy alias for `codex-luna`. The review flow is constrained to the local checkout and should not need remote PR pages or web search.
 
 ## Timeouts
 
