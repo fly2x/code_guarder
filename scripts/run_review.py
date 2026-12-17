@@ -25,7 +25,7 @@ except ImportError:
     import pr_comments as pr_comments_module
 
 
-CODEX_SPARK_MODEL = "gpt-5.3-codex-spark"
+CODEX_LUNA_MODEL = "gpt-5.6-luna"
 CODEX_REASONING_EFFORT_CHOICES = ["low", "medium", "high", "xhigh"]
 DEFAULT_CONSOLIDATION_MODEL = "codex"
 DEFAULT_CODEX_REASONING_EFFORT = "xhigh"
@@ -1388,7 +1388,7 @@ def run_consolidation(
         context: Review context dict
         output_dir: Output directory
         consolidation_model: Which AI to use for consolidation
-            (claude|gemini|codex|codex-spark|opencode)
+            (claude|gemini|codex|codex-luna|opencode, with codex-spark as an alias for codex-luna)
     """
 
     print_header("Consolidating Review Reports")
@@ -1412,12 +1412,12 @@ def run_consolidation(
             use_sandbox=codex_use_sandbox,
             reasoning_effort=codex_reasoning_effort,
         )),
-        'codex-spark': ('Codex CLI (GPT-5.3-Codex-Spark)', lambda repo_dir, prompt, output_file: run_codex_agent(
+        'codex-luna': (f'Codex CLI ({CODEX_LUNA_MODEL})', lambda repo_dir, prompt, output_file: run_codex_agent(
             repo_dir,
             prompt,
             output_file,
             use_sandbox=codex_use_sandbox,
-            model=CODEX_SPARK_MODEL,
+            model=CODEX_LUNA_MODEL,
             reasoning_effort=codex_reasoning_effort,
         )),
         'opencode': ('OpenCode CLI', lambda repo_dir, prompt, output_file: run_opencode_agent(
@@ -1427,6 +1427,7 @@ def run_consolidation(
             model=opencode_model,
         )),
     }
+    agent_map['codex-spark'] = agent_map['codex-luna']
 
     if consolidation_model not in agent_map:
         print_warning(
@@ -1886,8 +1887,8 @@ Examples:
   # With context file from fetch_pr.py
   %(prog)s --context ./workspace/review_context.json --gemini --output ./review-output
 
-  # Use Codex Spark for consolidation if available
-  %(prog)s --context ./workspace/review_context.json --gemini --consolidation-model codex-spark --codex-reasoning-effort xhigh --output ./review-output
+  # Use gpt-5.6-luna for consolidation
+  %(prog)s --context ./workspace/review_context.json --gemini --consolidation-model codex-luna --codex-reasoning-effort xhigh --output ./review-output
 
 AI Tool Context Files:
   - Claude Code: CLAUDE.md (project instructions, coding style)
@@ -1929,8 +1930,9 @@ AI Tool Context Files:
     parser.add_argument("--head-ref", type=str, default="HEAD",
                         help="Head ref for diff (default: HEAD)")
     parser.add_argument("--consolidation-model", type=str, default=DEFAULT_CONSOLIDATION_MODEL,
-                        choices=['claude', 'gemini', 'codex', 'codex-spark', 'opencode'],
-                        help=f"AI model for consolidation phase (default: {DEFAULT_CONSOLIDATION_MODEL})")
+                        choices=['claude', 'gemini', 'codex', 'codex-luna', 'opencode', 'codex-spark'],
+                        help=f"AI model for consolidation (default: {DEFAULT_CONSOLIDATION_MODEL}, "
+                             f"codex-luna: {CODEX_LUNA_MODEL}, codex-spark is a legacy alias for codex-luna)")
     parser.add_argument("--custom-rules", type=str, default=None,
                         help="Custom review rules text to inject into the review prompt")
     parser.add_argument("--custom-rules-file", type=Path, default=None,
